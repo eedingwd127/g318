@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>G318 西藏段 - 调起高德导航</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f5f5f5;
+            overflow-x: hidden;
+        }
+        #container {
+            width: 100%;
+            height: 55vh;
+            min-height: 300px;
+        }
+        .panel {
+            background: #fff;
+            border-radius: 16px 16px 0 0;
+            margin-top: -16px;
+            position: relative;
+            z-index: 10;
+            padding: 20px 16px 30px;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.08);
+        }
+        .panel-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .panel-header .icon {
+            width: 36px; height: 36px;
+            background: linear-gradient(135deg, #E65100, #FF8A65);
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            color: #fff; font-size: 18px;
+        }
+        .panel-header h1 {
+            font-size: 18px; color: #333;
+        }
+        .panel-header .subtitle {
+            font-size: 12px; color: #999;
+            margin-left: auto;
+        }
+        .stats {
+            display: flex; gap: 12px; margin-bottom: 16px;
+        }
+        .stat-item {
+            flex: 1;
+            background: #FFF3E0;
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center;
+        }
+        .stat-item .num {
+            font-size: 20px; font-weight: bold; color: #E65100;
+        }
+        .stat-item .label {
+            font-size: 12px; color: #999; margin-top: 4px;
+        }
+        .section-title {
+            font-size: 14px; color: #666;
+            margin: 16px 0 10px;
+            font-weight: 600;
+        }
+        .nav-btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            transition: all 0.2s;
+        }
+        .nav-btn:active { transform: scale(0.98); }
+        .btn-primary {
+            background: linear-gradient(135deg, #E65100, #FF6D00);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(230,81,0,0.3);
+        }
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #666;
+            border: 1px solid #e0e0e0;
+        }
+        .segment-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .segment-item {
+            display: flex;
+            align-items: center;
+            background: #fafafa;
+            border-radius: 10px;
+            padding: 12px 14px;
+            border: 1px solid #eee;
+        }
+        .segment-info {
+            flex: 1;
+        }
+        .segment-name {
+            font-size: 14px; color: #333; font-weight: 500;
+        }
+        .segment-desc {
+            font-size: 12px; color: #999; margin-top: 2px;
+        }
+        .segment-nav {
+            background: #E65100;
+            color: #fff;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 16px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .tips {
+            margin-top: 16px;
+            padding: 12px;
+            background: #E3F2FD;
+            border-radius: 10px;
+            font-size: 12px;
+            color: #1976D2;
+            line-height: 1.6;
+        }
+        .pc-tip {
+            display: none;
+            margin-top: 12px;
+            padding: 12px;
+            background: #FFF3E0;
+            border-radius: 10px;
+            font-size: 13px;
+            color: #E65100;
+            text-align: center;
+        }
+        .route-node {
+            display: inline-block;
+            width: 8px; height: 8px;
+            background: #E65100;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+    </style>
+    <script src="https://webapi.amap.com/maps?v=2.0&key=774d5a01f22cf0795d452ac6846127ec"></script>
+</head>
+<body>
+    <div id="container"></div>
+
+    <div class="panel">
+        <div class="panel-header">
+            <div class="icon">🛣️</div>
+            <div>
+                <h1>G318 西藏段</h1>
+            </div>
+            <div class="subtitle">芒康 → 拉萨</div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div class="num">~1,100</div>
+                <div class="label">公里</div>
+            </div>
+            <div class="stat-item">
+                <div class="num">~22</div>
+                <div class="label">小时(自驾)</div>
+            </div>
+            <div class="stat-item">
+                <div class="num">10</div>
+                <div class="label">途经节点</div>
+            </div>
+        </div>
+
+        <div class="section-title">📍 全程导航</div>
+        <button class="nav-btn btn-primary" onclick="navigateFull()">
+            🚗 一键导航至高德 App（全程）
+        </button>
+
+        <div class="section-title">🔀 分段导航</div>
+        <div class="segment-list" id="segmentList"></div>
+
+        <div class="tips">
+            💡 点击导航按钮将调起高德地图 App。请确保已安装高德地图。若未安装，可前往应用商店下载。
+        </div>
+
+        <div class="pc-tip" id="pcTip">
+            📱 检测到您在使用电脑访问，请用手机扫码或用手机浏览器打开本页面，即可调起高德 App 导航。
+        </div>
+    </div>
+
+    <script>
+        const nodes = [
+            { name: '芒康',       lat: 29.683, lon: 98.593, desc: '川藏界·入藏首站' },
+            { name: '左贡',       lat: 29.670, lon: 97.840, desc: '东达山下' },
+            { name: '邦达',       lat: 30.050, lon: 97.100, desc: '川藏交汇' },
+            { name: '八宿',       lat: 30.050, lon: 96.920, desc: '怒江72拐' },
+            { name: '然乌',       lat: 29.430, lon: 96.770, desc: '然乌湖' },
+            { name: '波密',       lat: 29.870, lon: 95.770, desc: '冰川之乡' },
+            { name: '林芝',       lat: 29.650, lon: 94.360, desc: '西藏江南' },
+            { name: '工布江达',   lat: 29.890, lon: 93.250, desc: '尼洋河畔' },
+            { name: '墨竹工卡',   lat: 29.830, lon: 92.000, desc: '松赞干布故乡' },
+            { name: '拉萨',       lat: 29.650, lon: 91.120, desc: '圣城·终点' }
+        ];
+
+        const g318Path = [
+            [98.593,29.683],[98.300,29.620],[98.100,29.600],[97.840,29.670],
+            [97.650,29.800],[97.450,29.930],[97.100,30.050],[96.920,30.050],
+            [96.800,29.850],[96.770,29.430],[96.400,29.720],[96.100,29.850],
+            [95.770,29.870],[95.350,29.980],[94.900,30.050],[94.360,29.650],
+            [94.100,29.700],[93.250,29.890],[92.550,29.860],[92.000,29.830],
+            [91.450,29.700],[91.120,29.650]
+        ];
+
+        const map = new AMap.Map('container', {
+            zoom: 7,
+            center: [94.5, 29.8],
+            viewMode: '2D'
+        });
+
+        const polyline = new AMap.Polyline({
+            path: g318Path,
+            strokeColor: '#E65100',
+            strokeWeight: 5,
+            strokeOpacity: 0.9,
+            strokeStyle: 'solid',
+            lineJoin: 'round',
+            showDir: true
+        });
+        map.add(polyline);
+
+        nodes.forEach((node, i) => {
+            const isStart = i === 0;
+            const isEnd = i === nodes.length - 1;
+            const color = isStart ? '#4CAF50' : isEnd ? '#F44336' : '#E65100';
+            const marker = new AMap.Marker({
+                position: [node.lon, node.lat],
+                title: node.name,
+                label: {
+                    content: `<div style="font-size:11px;font-weight:bold;color:${color};background:#fff;padding:2px 6px;border-radius:4px;border:1px solid ${color};white-space:nowrap;">${node.name}</div>`,
+                    offset: new AMap.Pixel(0, -32),
+                    direction: 'center'
+                }
+            });
+            map.add(marker);
+        });
+
+        map.setFitView([polyline], false, [60, 60, 200, 60], 7);
+        map.addControl(new AMap.Scale());
+
+        const segmentList = document.getElementById('segmentList');
+        for (let i = 0; i < nodes.length - 1; i++) {
+            const from = nodes[i];
+            const to = nodes[i+1];
+            const div = document.createElement('div');
+            div.className = 'segment-item';
+            div.innerHTML = `
+                <div class="segment-info">
+                    <div class="segment-name"><span class="route-node"></span>${from.name} → ${to.name}</div>
+                    <div class="segment-desc">${from.desc} → ${to.desc}</div>
+                </div>
+                <button class="segment-nav" onclick="navigateSegment(${i})">导航</button>
+            `;
+            segmentList.appendChild(div);
+        }
+
+        const isPC = !/Android|iPhone|iPad|iPod|Windows Phone/i.test(navigator.userAgent);
+        if (isPC) {
+            document.getElementById('pcTip').style.display = 'block';
+        }
+
+        function navigateFull() {
+            const start = nodes[0];
+            const end = nodes[nodes.length - 1];
+            const waypoints = nodes.slice(1, -1)
+                .map(n => `${n.lat},${n.lon}`)
+                .join('|');
+            const url = `amapuri://route/plan/` +
+                `?sid=` +
+                `&did=` +
+                `&dlat=${end.lat}` +
+                `&dlon=${end.lon}` +
+                `&dname=${encodeURIComponent(end.name)}` +
+                `&waypoints=${waypoints}` +
+                `&t=0` +
+                `&sourceApplication=${encodeURIComponent('G318西藏段导航')}`;
+            openAmap(url);
+        }
+
+        function navigateSegment(idx) {
+            const from = nodes[idx];
+            const to = nodes[idx + 1];
+            const url = `amapuri://route/plan/` +
+                `?sid=` +
+                `&did=` +
+                `&dlat=${to.lat}` +
+                `&dlon=${to.lon}` +
+                `&dname=${encodeURIComponent(to.name)}` +
+                `&t=0` +
+                `&sourceApplication=${encodeURIComponent('G318西藏段导航')}`;
+            openAmap(url);
+        }
+
+        function openAmap(url) {
+            window.location.href = url;
+            setTimeout(() => {
+                if (confirm('未能调起高德地图，是否前往下载？')) {
+                    window.location.href = 'https://mobile.amap.com/';
+                }
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
